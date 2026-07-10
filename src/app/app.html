@@ -1,0 +1,196 @@
+<div class="toast-container" [class.show]="toastVisible" [ngClass]="'toast-' + toastType">
+    <span class="toast-icon">{{ toastType === 'success' ? '✅' : toastType === 'error' ? '⚠️' : 'ℹ️' }}</span>
+    <span class="toast-message">{{ toastMessage }}</span>
+</div>
+
+<div class="app-wrapper">
+    <header class="top-nav">
+        <div class="logo-area">
+            <h1>PULSE<span style="color: #818cf8;">365</span></h1>
+            <span class="subtitle">Global Resource & Portfolio Engine</span>
+        </div>
+        
+        <div class="view-toggles">
+            <button [class.active]="currentView === 'hub'" (click)="switchView('hub')">Portfolio Hub</button>
+            <ng-container *ngIf="currentClient">
+                <button [class.active]="currentView === 'resource'" (click)="switchView('resource')">Effort Allocation</button>
+                <button [class.active]="currentView === 'manager'" (click)="switchView('manager')">Compliance Queue</button>
+            </ng-container>
+            <button [class.active]="currentView === 'mobile'" (click)="switchView('mobile')" style="border-left: 1px solid #334155; border-radius: 0 6px 6px 0; margin-left: 4px;">📱 Mobile View</button>
+        </div>
+    </header>
+
+    <div *ngIf="currentView === 'hub'" class="content-container">
+        <div class="panel text-center">
+            <h2 style="margin-top: 0; font-size: 24px;">Global Tenant Selection</h2>
+            <p style="color: #64748b; margin-bottom: 32px;">PULSE365 dynamically isolates infrastructure and policies based on your active enterprise portfolio.</p>
+            
+            <div class="client-grid">
+                <div class="client-card" (click)="selectClient('Chevron')">
+                    <div class="client-icon">⛽</div><h3>Chevron</h3>
+                    <span class="client-badge badge-blue">Agile / Sprint Based</span>
+                </div>
+                <div class="client-card" (click)="selectClient('Black & Veatch')">
+                    <div class="client-icon">🏗️</div><h3>Black & Veatch</h3>
+                    <span class="client-badge badge-amber">WBS / Time & Material</span>
+                </div>
+                <div class="client-card" (click)="selectClient('Phillips')">
+                    <div class="client-icon">🏥</div><h3>Phillips</h3>
+                    <span class="client-badge badge-emerald">Health-Tech R&D</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="currentView === 'resource'" class="content-container">
+        <div class="panel compose-panel">
+            <div class="panel-header" style="flex-direction: column; align-items: flex-start;">
+                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                    <h2 style="margin: 0;">{{ currentClient }} <span style="font-weight: normal; color: #64748b;">Allocation Portal</span></h2>
+                    <div class="magic-actions">
+                        <button class="btn-ghost" (click)="fetchAttendanceData()">Auto-Fill</button>
+                        <button class="btn-ghost ai-tint" (click)="allocateProjectAI()">AI Match</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group"><label>Assigned Resource</label><input type="text" [value]="empName" disabled class="input-disabled"></div>
+            
+            <div class="entry-list">
+                <div *ngFor="let entry of entries; let i = index" class="entry-card">
+                    <div class="entry-header"><label style="color: #4f46e5;">Allocation Block #{{ i + 1 }}</label><button *ngIf="entries.length > 1" class="btn-text-danger" (click)="removeRow(i)">Remove Block</button></div>
+                    
+                    <label>Project / Sub-Task Identifier</label>
+                    <select [(ngModel)]="entry.projectId" (change)="isSubmitted = false" style="width: 100%; padding: 12px; border: 1px solid var(--border-light); border-radius: 8px; font-family: var(--font-family); margin-bottom: 8px;">
+                        <option *ngFor="let p of availableProjects" [value]="p.id">{{ p.id }}</option>
+                    </select>
+                    
+                    <div style="margin-bottom: 16px;">
+                        <span class="badge" [ngStyle]="{'background': getProjectBillability(entry.projectId) ? '#dcfce7' : '#fef2f2', 'color': getProjectBillability(entry.projectId) ? '#166534' : '#ef4444', 'border': 'none'}">
+                            {{ getProjectBillability(entry.projectId) ? '✔️ Billable Framework' : '❌ Non-Billable Overhead' }}
+                        </span>
+                    </div>
+                    
+                    <div class="days-grid">
+                        <div class="day-cell"><label>Mon</label><input type="number" [(ngModel)]="entry.days.mon" (input)="isSubmitted = false"></div>
+                        <div class="day-cell"><label>Tue</label><input type="number" [(ngModel)]="entry.days.tue" (input)="isSubmitted = false"></div>
+                        <div class="day-cell"><label>Wed</label><input type="number" [(ngModel)]="entry.days.wed" (input)="isSubmitted = false"></div>
+                        <div class="day-cell"><label>Thu</label><input type="number" [(ngModel)]="entry.days.thu" (input)="isSubmitted = false"></div>
+                        <div class="day-cell"><label>Fri</label><input type="number" [(ngModel)]="entry.days.fri" (input)="isSubmitted = false"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-outline-dashed" (click)="addRow()">+ Append Allocation Block</button>
+
+            <div class="total-summary"><span>Calculated Effort (Hours)</span><span class="total-number">{{ totalHoursLogged }}</span></div>
+            
+            <button class="btn-primary btn-large" (click)="submitTimesheet()" [disabled]="isAnalyzing || isSubmitted" [ngStyle]="{'background-color': isSubmitted ? '#10b981' : '', 'border-color': isSubmitted ? '#10b981' : ''}">
+                {{ isAnalyzing ? 'Processing AI Policy Validation...' : (isSubmitted ? '✓ Successfully Routed' : 'Submit for Processing') }}
+            </button>
+        </div>
+    </div>
+
+    <div *ngIf="currentView === 'manager'" class="content-container manager-container">
+        <div style="margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <h2 style="margin: 0; font-size: 22px;">{{ currentClient }} Operations</h2>
+                <span style="background: #e2e8f0; color: #475569; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;">Isolated Tenant Infrastructure</span>
+            </div>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card bg-rose"><span class="kpi-label">Policy Exceptions</span><span class="kpi-value">{{returnedCount}}</span></div>
+            <div class="kpi-card bg-amber"><span class="kpi-label">AI Compliance Flags</span><span class="kpi-value">{{anomalyCount}}</span></div>
+            <div class="kpi-card bg-emerald"><span class="kpi-label">Portfolio Burnout Risk</span><span class="kpi-value">{{burnoutRisk}}%</span></div>
+        </div>
+        
+        <div class="panel table-panel">
+            <div class="panel-header">
+                <h2 style="margin: 0;">Compliance Exception Log</h2>
+                <div class="table-actions">
+                    <button [class.active-filter]="currentFilter === 'All'" (click)="currentFilter = 'All'" class="btn-filter">Global Log</button>
+                    <button [class.active-filter]="currentFilter === 'Overbooked'" (click)="currentFilter = 'Overbooked'" class="btn-filter">High-Risk Only (Overbooked)</button>
+                </div>
+            </div>
+            <table class="clean-table">
+                <thead><tr><th width="40"></th><th>Resource Profile</th><th>Effort Breakdown</th><th>Total</th><th>Validation Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    <tr *ngFor="let ts of filteredTimesheets" [class.row-highlight]="ts.status === 'Returned'">
+                        <td><input *ngIf="ts.status === 'Returned'" type="checkbox" (change)="toggleSelection(ts.id, $event)"></td>
+                        <td class="font-medium">{{ts.emp}}</td>
+                        <td>
+                            <div class="breakdown-tags" style="display: flex; flex-direction: column; gap: 4px;">
+                                <span class="tag" style="width: fit-content;" *ngFor="let p of ts.projectBreakdown" [ngStyle]="{'background': p.isBillable ? '#f1f5f9' : '#fef2f2'}"><strong>{{p.hours}}h</strong> {{p.name}}</span>
+                            </div>
+                        </td>
+                        <td class="font-medium">{{ts.totalHours}}h</td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 4px;"><span [ngStyle]="{'color': ts.status === 'Approved' ? '#10b981' : '#ef4444', 'font-weight': 'bold'}">{{ts.status}}</span><span style="font-size: 11px; color: #64748b;">{{ts.notes}}</span></div>
+                        </td>
+                        <td class="text-right"><button *ngIf="ts.status === 'Returned'" class="btn-icon-danger" (click)="bulkApprove()">Force Override Approval</button></td>
+                    </tr>
+                    <tr *ngIf="filteredTimesheets.length === 0"><td colspan="6" style="text-align: center; padding: 48px; color: #64748b;">No exceptions currently logged.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div *ngIf="currentView === 'mobile'" class="content-container" style="display: flex; justify-content: center;">
+        
+        <div class="mobile-device">
+            <div class="mobile-status-bar"><span>9:41</span><span style="letter-spacing: 2px;">📶 🔋</span></div>
+            
+            <div class="mobile-header">
+                <h2>Mail Inbox</h2>
+                <div class="mobile-toggle">
+                    <button [class.active]="mobileRole === 'Manager'" (click)="mobileRole = 'Manager'; selectedEmail = null">Manager</button>
+                    <button [class.active]="mobileRole === 'Resource'" (click)="mobileRole = 'Resource'; selectedEmail = null">Resource</button>
+                </div>
+            </div>
+
+            <div class="mobile-content" *ngIf="!selectedEmail">
+                <div *ngFor="let email of filteredInbox" class="email-item" (click)="selectedEmail = email">
+                    <div class="email-avatar" [ngClass]="'bg-' + email.type">{{ email.client.charAt(0) }}</div>
+                    <div class="email-summary">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                            <h4 [style.color]="email.type === 'warning' ? '#b45309' : '#0f172a'">{{ email.subject }}</h4>
+                            <span style="font-size: 11px; color: #94a3b8;">{{ email.time }}</span>
+                        </div>
+                        <p>{{ email.client }} - {{ email.preview }}</p>
+                    </div>
+                </div>
+                <div *ngIf="filteredInbox.length === 0" style="text-align: center; padding: 40px; color: #94a3b8; font-size: 14px;">No messages.</div>
+            </div>
+
+            <div class="mobile-content email-detail-view" *ngIf="selectedEmail">
+                <button class="btn-ghost" style="margin-bottom: 16px; padding: 0; color: #4f46e5;" (click)="selectedEmail = null">← Back to Inbox</button>
+                
+                <h3 style="margin-top: 0; margin-bottom: 8px;">{{ selectedEmail.subject }}</h3>
+                <span class="badge" style="background: #f1f5f9; border: none; font-size: 11px; margin-bottom: 24px;">Workspace: {{ selectedEmail.client }}</span>
+                
+                <div *ngIf="selectedEmail.details; else noDetails">
+                    <div class="callout" [ngClass]="'callout-' + selectedEmail.type">
+                        <strong>{{ selectedEmail.type === 'warning' ? '⚠️ Action Required' : '✅ Notice' }}</strong><br>
+                        {{ selectedEmail.details.notes }}
+                    </div>
+                    
+                    <div class="detail-row"><span>Resource</span><strong>{{ selectedEmail.details.emp }}</strong></div>
+                    <div class="detail-row"><span>Total Effort</span><strong>{{ selectedEmail.details.totalHours }} Hours</strong></div>
+                    
+                    <div *ngIf="selectedEmail.role === 'Manager' && selectedEmail.details.aiFlag" style="margin-top: 24px; display: flex; flex-direction: column; gap: 8px;">
+                        <button style="width: 100%; padding: 12px; border-radius: 8px; background: #4f46e5; color: white; border: none; font-weight: bold; cursor: pointer;">Approve Exception</button>
+                        <button style="width: 100%; padding: 12px; border-radius: 8px; background: white; color: #ef4444; border: 1px solid #fca5a5; font-weight: bold; cursor: pointer;">Reject & Lock</button>
+                    </div>
+                </div>
+                <ng-template #noDetails><p style="color: #475569; font-size: 14px; line-height: 1.5;">{{ selectedEmail.preview }}</p></ng-template>
+            </div>
+        </div>
+        
+        <div style="max-width: 300px; padding: 32px;">
+            <h3 style="color: #0f172a; margin-top: 0;">Actionable Notifications</h3>
+            <p style="color: #475569; font-size: 14px; line-height: 1.6;">When the AI detects a policy exception, it routes actionable emails instantly. </p>
+            <p style="color: #475569; font-size: 14px; line-height: 1.6;">Use the toggle inside the phone to see the specific messaging sent to the <strong>Manager</strong> versus the <strong>Resource</strong>.</p>
+        </div>
+    </div>
+</div>
